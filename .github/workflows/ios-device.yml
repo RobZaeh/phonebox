@@ -10,7 +10,7 @@ permissions:
 jobs:
   device:
     name: Build unsigned iPhone IPA
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 40
 
     steps:
