@@ -57,7 +57,7 @@ jobs:
           test -f "$app/www/main.js"
           test -f "$app/www/widgets/basic.js"
           test -f "$app/www/style.css"
-          lipo -verify_arch arm64 "$app/PhoneBox"
+          lipo "$app/PhoneBox" -verify_arch arm64
           mkdir -p package/Payload
           ditto "$app" package/Payload/PhoneBox.app
           cd package
