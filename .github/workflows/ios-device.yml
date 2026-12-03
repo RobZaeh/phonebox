@@ -1,0 +1,72 @@
+
+name: iOS Device IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  device:
+    name: Build unsigned iPhone IPA
+    runs-on: macos-15
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Run PhoneBoxKit tests
+        run: swift test --package-path ios/PhoneBox/PhoneBoxKit
+
+      - name: Generate project
+        working-directory: ios/PhoneBox
+        run: xcodegen generate
+
+      - name: Build for physical iPhone
+        working-directory: ios/PhoneBox
+        run: |
+          set -eu
+          xcodebuild \
+            -project PhoneBox.xcodeproj \
+            -scheme PhoneBox \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Verify and package IPA
+        working-directory: ios/PhoneBox
+        run: |
+          set -eu
+          app="build/Build/Products/Release-iphoneos/PhoneBox.app"
+          test -f "$app/Info.plist"
+          test -f "$app/PhoneBox"
+          test -f "$app/PanelShim.js"
+          test -f "$app/www/index.html"
+          test -f "$app/www/main.js"
+          test -f "$app/www/widgets/basic.js"
+          test -f "$app/www/style.css"
+          lipo -verify_arch arm64 "$app/PhoneBox"
+          mkdir -p package/Payload
+          ditto "$app" package/Payload/PhoneBox.app
+          cd package
+          zip -qry PhoneBox-unsigned.ipa Payload
+          unzip -t PhoneBox-unsigned.ipa
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: phonebox-ios-device
+          path: ios/PhoneBox/package/PhoneBox-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
