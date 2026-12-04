@@ -70,3 +70,5 @@ jobs:
           path: ios/PhoneBox/package/PhoneBox-unsigned.ipa
           if-no-files-found: error
           retention-days: 7
+
+# GitHub connector permission test (no functional change).
